@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#302d24">
+<meta name="description" content="Meu Planner 2027 — Ordem na rotina, calma na alma.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Meu Planner 2027</title>
+<style>
+:root{--bg:#f5f2eb;--card:#fffefa;--ink:#302d24;--muted:#777365;--gold:#a58b53;--line:#e5dfd2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,sans-serif}
+header{background:linear-gradient(135deg,#292820,#51452f);color:white;padding:26px 20px 22px;border-radius:0 0 22px 22px}
+header small{letter-spacing:2px;text-transform:uppercase;opacity:.75}h1{font-size:27px;margin:8px 0 2px}header p{margin:0;opacity:.8}
+main{max-width:850px;margin:auto;padding:16px 14px 45px}.tabs{display:flex;gap:7px;overflow:auto;padding:3px 0 13px}
+button{font:inherit;cursor:pointer}.tab,.btn{border:1px solid var(--line);border-radius:12px;padding:10px 13px;background:var(--card);color:var(--ink);white-space:nowrap}
+.tab.active,.primary{background:var(--gold);color:white;border-color:var(--gold)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:15px;margin:11px 0}
+h2{font-size:20px;margin:8px 0}h3{font-size:16px;margin:0 0 10px}.muted{color:var(--muted);font-size:13px}
+.field{display:grid;gap:5px;margin:11px 0}.field label{font-size:12px;color:var(--muted)}
+input,textarea,select{width:100%;border:1px solid var(--line);border-radius:9px;padding:11px;background:#fff;color:var(--ink);font:inherit}
+textarea{min-height:75px;resize:vertical}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.month{padding:13px;text-align:left;white-space:normal}.row{display:flex;gap:8px;align-items:center}.row>*{min-width:0}.row input{flex:1}
+.daygrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.daygrid button{padding:9px 2px;border:1px solid var(--line);border-radius:7px;background:white}.daygrid .selected{background:var(--gold);color:white}.daygrid .event{border-bottom:3px solid #a58b53}
+.task{display:flex;gap:9px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.task input{width:auto}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+@media(max-width:480px){.grid{grid-template-columns:1fr}header{padding-top:22px}}
+@media print{.tabs,.tools,footer{display:none}body{background:white}.panel{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><small>Edição digital · 2027</small><h1>Meu Planner 2027</h1><p>Ordem na rotina, calma na alma.</p></header>
+<main>
+<nav class="tabs" id="tabs">
+<button class="tab active" data-tab="inicio">Início</button><button class="tab" data-tab="ano">Meu ano</button><button class="tab" data-tab="mes">Meu mês</button><button class="tab" data-tab="dia">Meu dia</button><button class="tab" data-tab="fe">Fé e liturgia</button><button class="tab" data-tab="fin">Finanças</button>
+</nav>
+<div id="content"></div>
+<section class="panel tools"><div class="row" style="flex-wrap:wrap"><button class="btn primary" id="backup">↓ Fazer backup</button><button class="btn" id="restore">↑ Restaurar</button><button class="btn" onclick="print()">Imprimir / PDF</button><input id="file" type="file" accept=".json,application/json" hidden></div><p class="muted" id="status">Salvamento automático neste dispositivo.</p></section>
+</main><footer>Meu Planner 2027 · Organização, propósito e vida espiritual.</footer>
+<script>
+const months=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'],week=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const events=[
+['01-01','Santa Maria, Mãe de Deus','branco'],['01-03','Epifania do Senhor','branco'],['01-10','Batismo do Senhor','branco'],['02-02','Apresentação do Senhor','branco'],['02-10','Quarta-feira de Cinzas','vermelho'],['02-14','1º Domingo da Quaresma','roxo'],['02-21','2º Domingo da Quaresma','roxo'],['02-28','3º Domingo da Quaresma','roxo'],['03-07','4º Domingo da Quaresma','roxo'],['03-14','5º Domingo da Quaresma','roxo'],['03-19','São José','branco'],['03-21','Domingo de Ramos','vermelho'],['03-25','Quinta-feira Santa','branco'],['03-26','Sexta-feira da Paixão','vermelho'],['03-27','Sábado Santo · Vigília Pascal','branco'],['03-28','Páscoa do Senhor','branco'],['05-06','Ascensão do Senhor','branco'],['05-16','Pentecostes','vermelho'],['05-30','Santíssima Trindade','branco'],['06-03','Corpus Christi','branco'],['06-11','Sagrado Coração de Jesus','branco'],['06-24','Natividade de São João Batista','branco'],['06-29','São Pedro e São Paulo','vermelho'],['08-15','Assunção de Nossa Senhora','branco'],['09-08','Natividade de Nossa Senhora','branco'],['09-14','Exaltação da Santa Cruz','vermelho'],['09-29','Santos Arcanjos Miguel, Gabriel e Rafael','branco'],['10-12','Nossa Senhora Aparecida','branco'],['11-01','Todos os Santos','branco'],['11-02','Finados','vermelho'],['11-21','Cristo Rei','branco'],['11-28','1º Domingo do Advento','roxo'],['12-05','2º Domingo do Advento','roxo'],['12-08','Imaculada Conceição','branco'],['12-12','3º Domingo do Advento (Gaudete)','rosa'],['12-19','4º Domingo do Advento','roxo'],['12-25','Natal do Senhor','branco'],['12-26','Sagrada Família','branco']];
+let data={};try{data=JSON.parse(localStorage.getItem('planner-vida-2027')||'{}')}catch(e){}
+let tab='inicio',month=0,day='2027-01-01';
+const $=s=>document.querySelector(s),get=k=>data[k]??'',save=()=>{try{localStorage.setItem('planner-vida-2027',JSON.stringify(data));$('#status').textContent='✓ Salvo automaticamente neste dispositivo.'}catch(e){$('#status').textContent='Não foi possível salvar. Faça um backup.'}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const field=(label,k,ph='',area=false)=>`<div class="field"><label>${label}</label>${area?`<textarea data-key="${k}" placeholder="${ph}">${esc(get(k))}</textarea>`:`<input data-key="${k}" value="${esc(get(k))}" placeholder="${ph}">`}</div>`;
+const panel=(t,c)=>`<section class="panel"><h3>${t}</h3>${c}</section>`,title=(t,s)=>`<h2>${t}</h2><p class="muted">${s||''}</p>`;
+const ev=k=>events.filter(x=>'2027-'+x[0]===k);
+function render(){
+ document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));let h='';
+ if(tab==='inicio')h=title('Bem-vindo(a) ao seu 2027','Um dia de cada vez.')+panel('✧ Minha palavra para o ano',field('Palavra','palavra','Ex.: Propósito')+field('Oração ou versículo','frase','Uma frase para me guiar',true))+panel('Minhas prioridades',[1,2,3].map(i=>field('Prioridade '+i,'prior'+i,'O que é essencial?')).join(''))+panel('O que quero cultivar',field('Hábitos, relações e atitudes','cultivar','',true)+field('Gratidão','gratidao','Pelo que sou grato(a)?',true));
+ if(tab==='ano')h=title('Visão anual','Dê direção ao seu ano.')+panel('Meus objetivos',field('Principal objetivo','objetivo','O que desejo realizar?',true)+field('Minha motivação','motivacao','Por que isso importa?',true))+`<div class="grid">${months.map((m,i)=>`<button class="btn month" data-month="${i}"><b>${m}</b><p class="muted">${esc(get('tema'+i)||'Definir tema do mês')}</p>Abrir →</button>`).join('')}</div>`;
+ if(tab==='mes'){
+ let first=new Date(2027,month,1).getDay(),last=new Date(2027,month+1,0).getDate();
+ h=title('Planejamento mensal','Organize prioridades, metas e compromissos.')+`<div class="row"><button class="btn" id="prev">‹</button><b style="flex:1;text-align:center">${months[month]} 2027</b><button class="btn" id="next">›</button></div>`+panel('Foco do mês',field('Tema','tema'+month,'Tema do mês')+field('Meta principal','meta'+month,'O que quero alcançar?')+field('Anotações','nota'+month,'',true)+[1,2,3].map(i=>field('Prioridade '+i,'mp'+month+i,'')).join(''))+panel('Calendário',`<div class="daygrid">${week.map(x=>`<div class="muted" style="text-align:center">${x}</div>`).join('')}${'<span></span>'.repeat(first)}${Array.from({length:last},(_,i)=>{let k='2027-'+String(month+1).padStart(2,'0')+'-'+String(i+1).padStart(2,'0');return `<button data-date="${k}" class="${day===k?'selected':''} ${ev(k).length?'event':''}">${i+1}</button>`}).join('')}</div>`)+panel('Finanças previstas',field('Entradas previstas','me'+month,'R$')+field('Gastos previstos','mg'+month,'R$')+field('Meta de economia','mecon'+month,'R$'));
+ }
+ if(tab==='dia'){
+ let d=new Date(day+'T12:00'),eventsToday=ev(day);
+ let tasks=get('tasks_'+day)||[];
+ h=title('Meu dia','Planeje com intenção e tranquilidade.')+panel('Data',`<input type="date" id="date" min="2027-01-01" max="2027-12-31" value="${day}"><p><b>${d.getDate()} de ${months[d.getMonth()]} de 2027</b></p>${eventsToday.map(x=>`<p class="muted">✦ ${x[1]}</p>`).join('')}`)+panel('Intenção do dia',field('O que é mais importante?','intencao_'+day,'',true))+panel('Tarefas',`<div class="row"><input id="taskText" placeholder="Adicionar tarefa"><button class="btn primary" id="addTask">+</button></div><div>${tasks.map((t,i)=>`<div class="task"><input type="checkbox" data-check="${i}" ${t.done?'checked':''}><span style="flex:1">${esc(t.text)}</span><button class="btn" data-del="${i}">×</button></div>`).join('')}</div>`)+panel('Anotações',field('Compromissos e registros','d'+day,'',true)+field('Gratidão','gd'+day,'Hoje agradeço por...',true));
+ }
+ if(tab==='fe')h=title('Fé e calendário litúrgico','Celebrações listadas para 2027. Confirme datas e preceitos na sua diocese.')+panel('Legenda','<span style="color:#8a6da7">● Roxo</span> · <span style="color:#d78eac">● Rosa</span> · <span style="color:#c86c6c">● Vermelho</span> · <span style="color:#a58b53">● Branco</span>')+events.map(x=>`<section class="panel"><b style="color:${({roxo:'#8a6da7',rosa:'#d78eac',vermelho:'#c86c6c',branco:'#a58b53'})[x[2]]}">● ${x[1]}</b><div class="muted">2027-${x[0].split('-').reverse().join('/')}</div></section>`).join('');
+ if(tab==='fin'){
+ let rows=get('fin_'+month)||[],inc=rows.filter(x=>x.type==='entrada').reduce((a,x)=>a+x.amount,0),out=rows.filter(x=>x.type==='saida').reduce((a,x)=>a+x.amount,0),fmt=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+ h=title('Meu controle financeiro','Registre entradas e despesas.')+panel('Mês',`<select id="finMonth">${months.map((m,i)=>`<option value="${i}" ${month===i?'selected':''}>${m}</option>`).join('')}</select>`)+`<div class="grid"><section class="panel"><span class="muted">Entradas</span><h3>${fmt(inc)}</h3></section><section class="panel"><span class="muted">Despesas</span><h3>${fmt(out)}</h3></section></div>`+panel('Novo lançamento',`<div class="field"><label>Descrição</label><input id="desc" placeholder="Ex.: salário, mercado"></div><div class="field"><label>Tipo</label><select id="type"><option value="entrada">Entrada</option><option value="saida">Despesa</option></select></div><div class="field"><label>Valor (R$)</label><input id="amount" type="number" min="0" step=".01"></div><button class="btn primary" id="addFin">Adicionar</button>`)+panel('Lançamentos',rows.map((x,i)=>`<div class="task"><span style="flex:1">${esc(x.desc)}</span><b>${fmt(x.amount)}</b><button class="btn" data-fin-del="${i}">×</button></div>`).join('')||'<p class="muted">Nenhum lançamento.</p>');
+ }
+ $('#content').innerHTML=h;
+}
+$('#tabs').addEventListener('click',e=>{let b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;render()}});
+$('#content').addEventListener('input',e=>{if(e.target.dataset.key){data[e.target.dataset.key]=e.target.value;save()}});
+$('#content').addEventListener('click',e=>{
+ let b=e.target.closest('button');if(!b)return;
+ if(b.dataset.month!==undefined){month=+b.dataset.month;tab='mes';render()}
+ if(b.id==='prev'){month=(month+11)%12;render()}if(b.id==='next'){month=(month+1)%12;render()}
+ if(b.dataset.date){day=b.dataset.date;tab='dia';render()}
+ if(b.id==='addTask'){let v=$('#taskText').value.trim();if(v){let a=get('tasks_'+day)||[];a.push({text:v,done:false});data['tasks_'+day]=a;save();render()}}
+ if(b.dataset.del!==undefined){let a=get('tasks_'+day)||[];a.splice(+b.dataset.del,1);data['tasks_'+day]=a;save();render()}
+ if(b.id==='addFin'){let desc=$('#desc').value.trim(),amount=Number($('#amount').value);if(!desc||amount<=0)return alert('Informe descrição e valor.');let a=get('fin_'+month)||[];a.push({desc,amount,type:$('#type').value});data['fin_'+month]=a;save();render()}
+ if(b.dataset.finDel!==undefined){let a=get('fin_'+month)||[];a.splice(+b.dataset.finDel,1);data['fin_'+month]=a;save();render()}
+});
+$('#content').addEventListener('change',e=>{
+ if(e.target.id==='date'){day=e.target.value;month=+day.slice(5,7)-1;render()}
+ if(e.target.id==='finMonth'){month=+e.target.value;render()}
+ if(e.target.dataset.check!==undefined){let a=get('tasks_'+day)||[];a[+e.target.dataset.check].done=e.target.checked;data['tasks_'+day]=a;save()}
+});
+$('#backup').onclick=()=>{let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.href=u;a.download='meu-planner-2027-backup.json';a.click();URL.revokeObjectURL(u)};
+$('#restore').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{try{let obj=JSON.parse(await e.target.files[0].text());if(!obj||Array.isArray(obj)||typeof obj!=='object')throw 0;data={...data,...obj};save();render();alert('Backup restaurado.')}catch(_){alert('Arquivo de backup inválido.')}e.target.value=''};
+if('serviceWorker'in navigator && location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+render();
+</script>
+</body></html>
